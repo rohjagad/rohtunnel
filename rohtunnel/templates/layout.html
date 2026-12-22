@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · RohTunnel</title>
+  {{{ head_extra }}}
+  <style>
+    :root { color-scheme: dark; --bg: #0b1020; --panel: #131b31;
+            --line: #253150; --text: #e6e9f2; --muted: #aab3c8; --accent: #8fb0ff;
+            --ok: #6ee7b7; --warn: #fbbf24; --bad: #fca5a5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+           background: radial-gradient(1100px 520px at 50% -160px, #172448 0%, var(--bg) 65%);
+           color: var(--text); line-height: 1.55; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar { border-bottom: 1px solid var(--line); background: rgba(11,16,32,.82);
+              backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 5; }
+    .nav { display: flex; align-items: center; justify-content: space-between;
+           padding: 14px 0; gap: 18px; }
+    .brand { font-weight: 800; font-size: 1.18rem; letter-spacing: -.02em; color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .nav-menu, .lang-menu { position: relative; }
+    .menu-toggle, .lang-button { list-style: none; cursor: pointer; display: inline-flex;
+            align-items: center; justify-content: center; gap: 6px; height: 40px;
+            border-radius: 999px; border: 1px solid var(--line); background: var(--panel);
+            color: var(--text); font: inherit; font-size: .82rem; font-weight: 600;
+            user-select: none; }
+    .lang-button { padding: 0 12px; }
+    .menu-toggle { width: 42px; padding: 0; }
+    .menu-toggle::-webkit-details-marker, .lang-button::-webkit-details-marker { display: none; }
+    .menu-toggle::marker, .lang-button::marker { content: ""; }
+    .menu-toggle:hover, .lang-button:hover { border-color: #3b5bdb; }
+    details[open] > .menu-toggle, details[open] > .lang-button { border-color: #3b5bdb; }
+    .menu-panel { position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+            padding: 8px; box-shadow: 0 16px 40px rgba(0,0,0,.35); z-index: 20;
+            display: flex; flex-direction: column; gap: 2px; }
+    .lang-panel { min-width: 150px; }
+    .menu-panel a, .menu-panel .linklike { display: block; width: 100%; text-align: left;
+            padding: 8px 10px; border-radius: 8px; color: var(--text); background: none;
+            border: 0; font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer;
+            text-decoration: none; }
+    .menu-panel a:hover, .menu-panel .linklike:hover { background: #1b2747;
+            text-decoration: none; }
+    .menu-panel a.active { background: #1b2747; color: var(--accent); }
+    .menu-panel .inline { display: block; margin: 0; }
+    .inline { display: inline; margin: 0; }
+    .linklike { background: none; border: 0; color: var(--accent); cursor: pointer;
+                font: inherit; padding: 0; }
+    .linklike:hover { text-decoration: underline; }
+    main { padding: 44px 0 64px; min-height: 70vh; }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.1; margin: 0 0 .5rem;
+         letter-spacing: -.035em; }
+    h2 { font-size: 1.3rem; margin: 0 0 1rem; letter-spacing: -.015em; }
+    p { color: var(--muted); }
+    .lead { font-size: 1.06rem; max-width: 64ch; }
+    .tag { display: inline-block; padding: .18rem .62rem; border-radius: 999px;
+           background: #1b2747; color: #9db4ff; font-size: .78rem; font-weight: 600;
+           letter-spacing: .02em; }
+    .tag.ok { background: #103529; color: var(--ok); }
+    .tag.bad { background: #3b1d24; color: var(--bad); }
+    .tag.muted { background: #1a2238; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px; margin-top: 26px; }
+    @media (max-width: 780px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .grid { grid-template-columns: 1fr; } }
+    .plan-section { margin-top: 42px; padding-top: 34px;
+            border-top: 1px solid var(--line); }
+    .addon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px; margin-top: 16px; }
+    .addon-card { background: var(--panel); border: 1px solid var(--line);
+            border-radius: 14px; padding: 18px 20px; }
+    .addon-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .addon-card strong { color: var(--text); }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; }
+    .section-head h2 { display: flex; align-items: center; gap: 10px; margin: 0;
+            font-size: 1.45rem; }
+    .section-head h2::before { content: ""; width: 4px; height: 1.05em; border-radius: 999px;
+            background: var(--accent); display: inline-block; }
+    .plan-section.hemat .section-head h2::before { background: var(--ok); }
+    .plan-section.standard .section-head h2::before { background: var(--accent); }
+    .plan-section.ssh .section-head h2::before { background: var(--warn); }
+    .section-note { color: var(--muted); font-size: .86rem; }
+    .plan-section .grid { margin-top: 16px; }
+    .card { background: var(--panel);
+            border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-tags { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag.proto-vless { background: #103529; color: #6ee7b7; }
+    .tag.proto-vmess { background: #431d25; color: #fca5a5; }
+    .tag.proto-trojan { background: #103743; color: #67e8f9; }
+    .flags { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .flag { display: inline-flex; line-height: 0; border-radius: 2px; overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+    .flag svg { display: block; width: 22px; height: 15px; }
+    .card h3 { margin: .55rem 0 .35rem; font-size: 1.12rem; }
+    .price { color: var(--text); font-weight: 700; font-size: 1.15rem; margin: 10px 0 4px; }
+    .meta { color: var(--muted); font-size: .88rem; margin: 2px 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+    .btn { display: inline-block; border: 1px solid #3b5bdb; background: #2c46a8;
+           color: #fff; padding: 9px 14px; border-radius: 9px; font-size: .92rem;
+           font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn:hover { text-decoration: none; background: #3553c4; }
+    .btn.secondary { background: transparent; color: var(--text); border-color: var(--line); }
+    .btn.danger { background: #5c2230; border-color: #7f2d3f; }
+    .btn.small { padding: 5px 9px; font-size: .82rem; }
+    .box { background: var(--panel); border: 1px solid var(--line);
+           border-radius: 14px; padding: 22px; margin-top: 20px; }
+    .notice { border-left: 3px solid var(--accent); background: #101a33;
+              padding: 12px 16px; border-radius: 8px; color: var(--muted); margin: 18px 0; }
+    .notice.ok { border-color: var(--ok); color: #c7f5e4; }
+    .notice.error { border-color: var(--bad); color: #ffd6d6; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+             gap: 14px; margin: 22px 0; }
+    .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+            padding: 16px; }
+    .stat strong { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--text); }
+    .stat span { color: var(--muted); font-size: .86rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .92rem; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line);
+             vertical-align: top; }
+    th { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+    td.actions-cell { white-space: nowrap; }
+    .row-actions { display: inline-flex; gap: 6px; margin-left: 8px; }
+    form.stack label { display: block; margin: 14px 0 5px; font-size: .88rem;
+                       color: var(--muted); font-weight: 600; }
+    form.stack input[type=text], form.stack input[type=password],
+    form.stack input[type=number], form.stack select, form.stack textarea {
+      width: 100%; max-width: 560px; background: #0e1529; color: var(--text);
+      border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
+      font: inherit; }
+    form.stack textarea { min-height: 92px; resize: vertical; }
+    .checkline { display: flex; gap: 8px; align-items: center; margin-top: 16px;
+                 color: var(--text); }
+    .checkline input { width: 16px; height: 16px; }
+    .errorlist { margin: 0 0 14px; padding-left: 18px; color: var(--bad); }
+    .empty { color: var(--muted); padding: 26px; text-align: center;
+             border: 1px dashed var(--line); border-radius: 12px; }
+    .foot { padding: 28px 0 40px; color: #66708a; font-size: .84rem;
+            border-top: 1px solid var(--line); }
+    code { background: #141b31; padding: .12rem .38rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="/">RohTunnel</a>
+    <div class="nav-actions">
+      {{{ language_menu }}}
+      <details class="nav-menu">
+        <summary class="menu-toggle" aria-label="{{ t.nav_menu }}">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </summary>
+        <nav class="menu-panel" aria-label="{{ t.nav_menu }}">{{{ nav }}}</nav>
+      </details>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+{{{ content }}}
+</main>
+<footer class="wrap foot">{{ t.footer }}</footer>
+</body>
+</html>

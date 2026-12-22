@@ -1,0 +1,18 @@
+<div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+  <div>
+    <h1>Panels</h1>
+    <p class="lead">FN AutoSC panels used by the provisioning worker.</p>
+  </div>
+  <a class="btn" href="/admin/panels/new">New panel</a>
+</div>
+{{{ flash_html }}}
+<table>
+  <thead>
+    <tr>
+      <th>Name</th><th>Base URL</th><th>Token file</th><th>Status</th><th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{{ rows_html }}}
+  </tbody>
+</table>

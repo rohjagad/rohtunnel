@@ -2,7 +2,7 @@
 
 | | |
 | :-- | :-- |
-| **Status** | Phase 0 — planning (this repository) |
+| **Status** | Phase 1 complete (Phase 2 next) |
 | **Owner** | `rohjagad` |
 | **Last updated** | 2026-11-02 |
 | **Depends on** | `rohjagad/fn-autosc`, `rohjagad/fn-autosc-api` |
@@ -115,6 +115,55 @@ A **product** is a sellable plan. It fixes:
 
 The set of products is data, not code. The operator can add a “VLESS WS 30
 days / 100 GB / 2 IP” plan from the admin UI.
+
+### 5.1.1 Launch catalog and pricing
+
+The price list does not specify duration; the current catalog seed uses 30 days.
+Each XRAY plan is available as **VLESS, VMess and Trojan over WebSocket** at the
+same price. The storefront tag shows `XRAY` next to the protocol badge, while
+plan names use a tier instead of repeating the quota/IP from the short
+description:
+
+- 100 GB = `Hemat`, e.g. `Vless Hemat SG`, `Vless Hemat ID`, `Vless Hemat MIX`
+- 200 GB = `Standard`, e.g. `Vless Standard SG`
+- SSH = `Standard`, e.g. `SSH Standard SG`, `SSH Standard ID`
+
+The storefront groups plans into separate **Hemat**, **Standard**, and **SSH**
+sections with a divider between them. The top bar keeps navigation in a rounded
+hamburger menu (Plans and Admin on public pages; admin sections and logout when
+signed in); a language selector to its left switches the public storefront and
+plan pages between **English** and **Indonesia** using the `rohtunnel_lang`
+cookie. Admin pages stay in English.
+
+**XRAY plans (base 2 IP limit):**
+
+| Quota | Location | Price (IDR) |
+| :-- | :-- | --: |
+| 100 GB | SG | 5,000 |
+| 100 GB | ID | 6,000 |
+| 100 GB | MIX (SG/ID) | 9,000 |
+| 200 GB | SG | 8,000 |
+| 200 GB | ID | 9,000 |
+| 200 GB | MIX (SG/ID) | 12,000 |
+
+**SSH plans (no quota, base 2 IP limit):**
+
+| Location | Price (IDR) |
+| :-- | --: |
+| SG | 6,000 |
+| ID | 7,000 |
+
+**MIX quota:** MIX plans split total quota evenly between ID and SG — 100 GB
+MIX = 50 GB ID + 50 GB SG; 200 GB MIX = 100 GB ID + 100 GB SG.
+
+**Add-ons:**
+
+- XRAY 200 GB variants only:
+  - +100 GB = IDR 2.000
+  - +200 GB = IDR 4.000
+- All XRAY and SSH variants:
+  - +1 IP = IDR 2.000
+  - +2 IP = IDR 4.000
 
 ### 5.2 Supported combinations
 
@@ -418,6 +467,7 @@ Sensitive data rules:
 | :-- | :-- | :-- |
 | GET | `/` | Storefront, active products |
 | GET | `/p/{slug}` | Plan detail and checkout form |
+| GET | `/lang/{code}` | Set storefront language (`en`/`id`) and redirect back |
 | POST | `/checkout` | Create order + payment intent |
 | GET | `/order/{public_id}` | Private order page (token in query or cookie) |
 | POST | `/order/{public_id}/refresh` | Re-render status (rate-limited) |
@@ -660,7 +710,9 @@ continue.
 2. **Deployment:** same VPS as the panel, or a separate host?
    [same VPS, loopback API]
 3. **Catalog and prices:** which plans, durations, quotas, IP limits?
-   [operator fills via admin; examples only in docs]
+   [answered: see §5.1.1 — 100/200 GB XRAY in VLESS/VMess/Trojan (WS),
+   SG/ID/MIX, SSH SG/ID; 30-day duration assumed; SG/ID/MIX panel routing still
+   to confirm for provisioning]
 4. **Branding/domain:** store name, domain, logo, terms, refund policy?
    [placeholder `store.example.com`]
 5. **Notifications:** email only, Telegram, or a WhatsApp gateway?

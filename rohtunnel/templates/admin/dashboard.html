@@ -1,0 +1,13 @@
+<h1>Dashboard</h1>
+<p class="lead">Signed in as <strong>{{ username }}</strong> ({{ role }}).</p>
+{{{ notice_html }}}
+<div class="stats">
+  <div class="stat"><strong>{{ products_count }}</strong><span>Products ({{ active_products_count }} active)</span></div>
+  <div class="stat"><strong>{{ panels_count }}</strong><span>Panels ({{ active_panels_count }} active)</span></div>
+  <div class="stat"><strong>{{ admins_count }}</strong><span>Admin users</span></div>
+</div>
+<div class="actions">
+  <a class="btn" href="/admin/products">Manage products</a>
+  <a class="btn" href="/admin/panels">Manage panels</a>
+  <a class="btn secondary" href="/">View storefront</a>
+</div>

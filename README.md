@@ -23,12 +23,16 @@ customer ──> RohTunnel checkout ──> payment gateway
 
 ## Status
 
-**Phase 0 — plan, architecture, schema and walking skeleton.**
+**Phase 1 — foundation.**
 
-The repository currently contains the product plan, technical design, database
-schema and a minimal runnable service with `initdb`, `serve`, `doctor` and
-health checks. It does **not** process payments or create VPN accounts yet.
-Implementation phases are in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+The repository contains the product plan, technical design, database schema
+and a working stdlib service with `initdb`, `migrate`, `serve`, `doctor`,
+`createadmin` and `seed`. The storefront renders active plans from SQLite
+with an English/Indonesia language selector and a compact hamburger menu; an
+admin can log in with scrypt-backed sessions and CSRF, manage products and
+panels, and ping a panel through the server-side client. It does **not**
+process payments or create VPN accounts yet. Implementation phases are in
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## What v1 will sell
 
@@ -59,16 +63,23 @@ Selling something the panel cannot automate would turn into manual work again.
 6. **No card data.** Payment details stay with the gateway; the store only
    stores provider references and statuses.
 
-## Quick start (walking skeleton)
+## Quick start
 
 Requirements: Python 3.11+ and SQLite (bundled with Python). No runtime
 dependencies.
 
 ```bash
 python3 -m rohtunnel initdb
+python3 -m rohtunnel createadmin admin --role owner   # prompts for password
+python3 -m rohtunnel seed --samples                  # dev/test only
 python3 -m rohtunnel doctor
 python3 -m rohtunnel serve
 ```
+
+`createadmin` reads a password from the terminal; in scripts use
+`--password-stdin` (one line on stdin). `seed` creates the first panel from
+configuration; `--samples` adds development sample products with sample
+prices and is refused when `ROHTUNNEL_ENV=production`.
 
 In another terminal:
 
@@ -77,6 +88,9 @@ curl -s http://127.0.0.1:8088/healthz
 curl -s http://127.0.0.1:8088/readyz
 ```
 
+Open `http://127.0.0.1:8088/` for the storefront and
+`http://127.0.0.1:8088/admin/login` for the admin panel.
+
 Run the tests:
 
 ```bash
@@ -84,8 +98,11 @@ python3 -m unittest discover -s tests -v
 ```
 
 Configuration is environment based; see [`.env.example`](.env.example). The
-default database is `./var/rohtunnel.sqlite3` and the default bind is
-`127.0.0.1:8088`.
+secret key can be set with `ROHTUNNEL_SECRET_KEY` or read from a `0600` file
+via `ROHTUNNEL_SECRET_KEY_FILE` (not both); panel tokens are also read from a
+`0600` file and never stored in the database. The default database is
+`./var/rohtunnel.sqlite3`, backups go to `./var/backups` and the default bind
+is `127.0.0.1:8088`.
 
 ## Repository layout
 
@@ -97,7 +114,8 @@ default database is `./var/rohtunnel.sqlite3` and the default bind is
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | issue-sized implementation phases and acceptance criteria |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | architecture decision records |
 | [`migrations/0001_init.sql`](migrations/0001_init.sql) | initial SQLite schema |
-| [`rohtunnel/`](rohtunnel) | Python package (walking skeleton) |
+| [`rohtunnel/`](rohtunnel) | Python package (web app, auth, catalog, panel client) |
+| [`rohtunnel/templates/`](rohtunnel/templates) | server-rendered HTML templates |
 | [`deploy/`](deploy) | nginx and systemd examples |
 | [`tests/`](tests) | standard-library test suite |
 

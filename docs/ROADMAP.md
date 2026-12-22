@@ -21,25 +21,25 @@ are the source of truth for status.
 
 ---
 
-## Phase 1 — Foundation
+## Phase 1 — Foundation (done)
 
-- [ ] Config loader with validation and secret-file support (env, 0600 files,
+- [x] Config loader with validation and secret-file support (env, 0600 files,
       redacted `doctor` output).
-- [ ] Migration runner: forward-only, transactional, `schema_migrations`,
+- [x] Migration runner: forward-only, transactional, `schema_migrations`,
       idempotent re-run, backup-before-migrate hook.
-- [ ] DB connection policy: WAL, `busy_timeout`, `foreign_keys`, one
+- [x] DB connection policy: WAL, `busy_timeout`, `foreign_keys`, one
       connection per thread/request.
-- [ ] Router and request helpers: methods, path params, JSON/form parsing,
+- [x] Router and request helpers: methods, path params, JSON/form parsing,
       body size limit, request id, security headers.
-- [ ] HTML templates: auto-escaping, layout, storefront, plan page.
-- [ ] Admin auth: scrypt, sessions, CSRF, login rate limit, logout.
-- [ ] Product CRUD: validation for protocol/core combinations, active flag,
+- [x] HTML templates: auto-escaping, layout, storefront, plan page.
+- [x] Admin auth: scrypt, sessions, CSRF, login rate limit, logout.
+- [x] Product CRUD: validation for protocol/core combinations, active flag,
       sort order, price in IDR.
-- [ ] Admin panel CRUD + panel ping/health.
-- [ ] Seed script for a first panel and sample products (no fake prices in
+- [x] Admin panel CRUD + panel ping/health.
+- [x] Seed script for a first panel and sample products (no fake prices in
       production; seed is explicit).
-- [ ] Structured logging with redaction tests.
-- [ ] CI: Python 3.11/3.12, unittest, compileall, schema check.
+- [x] Structured logging with redaction tests.
+- [x] CI: Python 3.11/3.12, unittest, compileall, schema check.
 
 **Exit criteria:** a fresh `initdb` + `serve` renders the catalog from SQLite;
 an admin can log in, create a product and a panel, and log out; tests pass.

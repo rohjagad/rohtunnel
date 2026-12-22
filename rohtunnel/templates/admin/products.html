@@ -1,0 +1,19 @@
+<div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+  <div>
+    <h1>Products</h1>
+    <p class="lead">Plans shown on the storefront. Prices are integer IDR.</p>
+  </div>
+  <a class="btn" href="/admin/products/new">New product</a>
+</div>
+{{{ flash_html }}}
+<table>
+  <thead>
+    <tr>
+      <th>Name</th><th>Slug</th><th>Protocol</th><th>Duration</th>
+      <th>Quota</th><th>IPs</th><th>Price</th><th>Status</th><th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{{ rows_html }}}
+  </tbody>
+</table>

@@ -1,0 +1,21 @@
+<p><a href="/admin/panels">&larr; Panels</a></p>
+<section class="box">
+  <h1>{{ heading }}</h1>
+  {{{ errors_html }}}
+  <form class="stack" method="post" action="{{ action }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" value="{{ name }}" required>
+    <label for="base_url">Base URL</label>
+    <input id="base_url" name="base_url" type="text" value="{{ base_url }}" required>
+    <label for="token_file">Token file path (0600)</label>
+    <input id="token_file" name="token_file" type="text" value="{{ token_file }}" required>
+    <label class="checkline">
+      <input type="checkbox" name="active" value="1" {{{ active_checked }}}> Active
+    </label>
+    <div class="actions">
+      <button class="btn" type="submit">{{ submit_label }}</button>
+      <a class="btn secondary" href="/admin/panels">Cancel</a>
+    </div>
+  </form>
+</section>

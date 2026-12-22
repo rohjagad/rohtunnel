@@ -87,6 +87,7 @@ class ReadinessTests(unittest.TestCase):
             init_db(db_path)[0].close()
             config = Config(
                 env="development",
+                port=0,
                 db_path=db_path,
                 panel_token_file=root / "missing-token",
             )

@@ -1,0 +1,17 @@
+<section class="box" style="max-width: 440px; margin: 8vh auto 0;">
+  <span class="tag">Admin</span>
+  <h1 style="font-size: 1.8rem; margin-top: .7rem;">Sign in</h1>
+  <p>Use an administrator account to manage products, panels and orders.</p>
+  {{{ error_html }}}
+  <form class="stack" method="post" action="/admin/login">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" autocomplete="username"
+           value="{{ username }}" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password"
+           autocomplete="current-password" required>
+    <div class="actions">
+      <button class="btn" type="submit">Sign in</button>
+    </div>
+  </form>
+</section>

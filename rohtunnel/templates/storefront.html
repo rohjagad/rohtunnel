@@ -1,0 +1,22 @@
+<section>
+  <span class="tag">{{ t.hero_tag }}</span>
+  <h1>{{ t.hero_title }}</h1>
+  <p class="lead">{{ t.hero_lead }}</p>
+</section>
+<section aria-label="Plans">
+  {{{ product_cards }}}
+</section>
+<section class="plan-section addons" aria-labelledby="plans-addons">
+  <div class="section-head">
+    <h2 id="plans-addons">{{ t.addons_title }}</h2>
+    <span class="section-note">{{ t.note_addons }}</span>
+  </div>
+  <div class="addon-grid">
+    <div class="addon-card">
+      <p><strong>{{ t.addons_xray_200_label }}:</strong> {{ t.addons_xray_200_detail }}</p>
+    </div>
+    <div class="addon-card">
+      <p><strong>{{ t.addons_all_label }}:</strong> {{ t.addons_all_detail }}</p>
+    </div>
+  </div>
+</section>

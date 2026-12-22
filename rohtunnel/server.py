@@ -1,109 +1,32 @@
-"""Minimal stdlib HTTP service.
-
-Phase 0 only exposes health/readiness and a placeholder page. Storefront,
-order, admin and webhook routes are added in later phases; the process shape
-(bind, logging, headers, DB checks) is established here.
-"""
+"""HTTP server glue: request parsing, structured access logs, security headers."""
 
 from __future__ import annotations
 
-import html
-import json
 import logging
-import sqlite3
+import re
+import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from . import __version__
+from .app import App
 from .config import Config
-from .db import connect, schema_version
+from .web import HTTPProblem, Request, Response
 
 log = logging.getLogger("rohtunnel.http")
 
-
-class App:
-    def __init__(self, config: Config):
-        self.config = config
-
-    def database(self) -> sqlite3.Connection:
-        return connect(self.config.db_path)
-
-    def readiness(self) -> tuple[bool, dict[str, object]]:
-        checks: dict[str, object] = {}
-        ok = True
-
-        try:
-            conn = self.database()
-            try:
-                conn.execute("SELECT 1").fetchone()
-                checks["database"] = "ok"
-                checks["schema_version"] = schema_version(conn)
-            finally:
-                conn.close()
-        except Exception as exc:  # noqa: BLE001 - report, do not crash readiness
-            ok = False
-            checks["database"] = f"error: {exc}"
-
-        if self.config.panel_token_file.is_file():
-            checks["panel_token_file"] = "ok"
-        else:
-            ok = False
-            checks["panel_token_file"] = f"missing: {self.config.panel_token_file}"
-
-        return ok, checks
+REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 
-def _json_bytes(payload: object) -> bytes:
-    return json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
-
-
-def _home_page(config: Config) -> bytes:
-    version = html.escape(__version__)
-    env = html.escape(config.env)
-    base_url = html.escape(config.base_url)
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RohTunnel</title>
-  <style>
-    :root {{ color-scheme: dark; }}
-    body {{ margin: 0; font-family: ui-sans-serif, system-ui, sans-serif;
-            background: #0b1020; color: #e6e9f2; }}
-    main {{ max-width: 720px; margin: 12vh auto; padding: 0 24px; }}
-    h1 {{ font-size: 2.4rem; margin: 0 0 .4rem; letter-spacing: -.03em; }}
-    .tag {{ display: inline-block; padding: .2rem .6rem; border-radius: 999px;
-             background: #1b2747; color: #9db4ff; font-size: .8rem; }}
-    p {{ color: #aab3c8; line-height: 1.6; }}
-    code {{ background: #141b31; padding: .15rem .4rem; border-radius: 4px; }}
-    .links a {{ color: #8fb0ff; margin-right: 1rem; }}
-    footer {{ margin-top: 3rem; color: #66708a; font-size: .85rem; }}
-  </style>
-</head>
-<body>
-<main>
-  <span class="tag">Phase 0 &middot; walking skeleton</span>
-  <h1>RohTunnel</h1>
-  <p>VPN storefront and order automation for FN AutoSC. The service is alive;
-     the storefront, checkout, payment and provisioning routes arrive in the
-     next phases.</p>
-  <p><strong>Environment:</strong> {env}<br>
-     <strong>Public URL:</strong> {base_url}<br>
-     <strong>Version:</strong> {version}</p>
-  <p class="links">
-    <a href="/healthz">/healthz</a>
-    <a href="/readyz">/readyz</a>
-  </p>
-  <footer>Panel API is never called from this page or from a browser.</footer>
-</main>
-</body>
-</html>
-""".encode("utf-8")
+def _safe_request_id(value: str | None) -> str:
+    if value and REQUEST_ID_RE.match(value):
+        return value
+    return uuid.uuid4().hex
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = f"rohtunnel/{__version__}"
+    server_version = "rohtunnel"
+    sys_version = ""
     protocol_version = "HTTP/1.1"
     timeout = 30
 
@@ -112,67 +35,172 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.app  # type: ignore[attr-defined]
 
     def log_message(self, fmt: str, *args: object) -> None:
-        log.info("%s - %s", self.address_string(), fmt % args)
+        # Access lines are emitted as structured JSON in _emit; never log the
+        # raw request line because URLs can later contain order tokens.
+        return
 
-    def _send(
+    def _read_body(self, max_bytes: int) -> bytes:
+        transfer_encoding = self.headers.get("Transfer-Encoding", "").lower()
+        if transfer_encoding and transfer_encoding != "identity":
+            raise HTTPProblem(501, "Chunked request bodies are not supported")
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None:
+            if self.command in {"POST", "PUT", "PATCH"}:
+                raise HTTPProblem(411, "Content-Length is required")
+            return b""
+        try:
+            length = int(raw_length)
+        except ValueError as exc:
+            raise HTTPProblem(400, "Invalid Content-Length") from exc
+        if length < 0:
+            raise HTTPProblem(400, "Invalid Content-Length")
+        if length > max_bytes:
+            self.close_connection = True
+            raise HTTPProblem(413, "Request body too large")
+        if length == 0:
+            return b""
+        chunks: list[bytes] = []
+        remaining = length
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 65536))
+            if not chunk:
+                raise HTTPProblem(400, "Request body ended early")
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b"".join(chunks)
+
+    def _emit(
         self,
-        status: int,
-        body: bytes = b"",
-        content_type: str = "text/plain; charset=utf-8",
+        response: Response,
         *,
-        head: bool = False,
-        extra_headers: dict[str, str] | None = None,
+        request_id: str,
+        method: str,
+        path: str,
+        client_ip: str,
+        started: float,
     ) -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Cache-Control", "no-store")
-        if content_type.startswith("text/html"):
-            self.send_header(
-                "Content-Security-Policy",
-                "default-src 'none'; style-src 'unsafe-inline'; "
-                "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        body = response.body
+        headers = list(response.headers)
+        headers.extend(
+            [
+                ("Content-Type", response.content_type),
+                ("Content-Length", str(len(body))),
+                ("X-Content-Type-Options", "nosniff"),
+                ("Referrer-Policy", "no-referrer"),
+                ("X-Frame-Options", "DENY"),
+                ("Cache-Control", "no-store"),
+                ("X-Request-Id", request_id),
+            ]
+        )
+        if response.content_type.startswith("text/html"):
+            headers.append(
+                (
+                    "Content-Security-Policy",
+                    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+                    "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+                )
             )
-        for name, value in (extra_headers or {}).items():
-            self.send_header(name, value)
-        self.end_headers()
-        if not head:
-            self.wfile.write(body)
+        if self.close_connection:
+            headers.append(("Connection", "close"))
+        try:
+            self.send_response(response.status)
+            for name, value in headers:
+                self.send_header(name, value)
+            self.end_headers()
+            if method != "HEAD" and body:
+                self.wfile.write(body)
+        except OSError:
+            log.debug("client disconnected during response", extra={"fields": {"request_id": request_id}})
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        log.info(
+            "request",
+            extra={
+                "fields": {
+                    "request_id": request_id,
+                    "method": method,
+                    "path": path,
+                    "status": response.status,
+                    "duration_ms": duration_ms,
+                    "client_ip": client_ip,
+                    "bytes": len(body),
+                }
+            },
+        )
 
-    def _dispatch(self, *, head: bool = False) -> None:
-        path = urlsplit(self.path).path
-        if path == "/healthz":
-            self._send(
-                200,
-                _json_bytes({"status": "ok", "version": __version__}),
-                "application/json; charset=utf-8",
-                head=head,
+    def _handle(self) -> None:
+        started = time.perf_counter()
+        request_id = _safe_request_id(self.headers.get("X-Request-Id"))
+        method = self.command.upper()
+        target = self.path
+        path = urlsplit(target).path or "/"
+        client_ip = self.client_address[0] if self.client_address else "unknown"
+
+        try:
+            body = self._read_body(self.app.config.max_body_bytes)
+        except HTTPProblem as exc:
+            response = Response.text(exc.message + "\n", status=exc.status)
+            self._emit(
+                response,
+                request_id=request_id,
+                method=method,
+                path=path,
+                client_ip=client_ip,
+                started=started,
             )
             return
-        if path == "/readyz":
-            ok, checks = self.app.readiness()
-            self._send(
-                200 if ok else 503,
-                _json_bytes({"status": "ready" if ok else "not_ready", "checks": checks}),
-                "application/json; charset=utf-8",
-                head=head,
+
+        request = Request.from_raw(
+            method=method,
+            target=target,
+            headers=self.headers.items(),
+            body=body,
+            client_ip=client_ip,
+            request_id=request_id,
+        )
+        try:
+            response = self.app.dispatch(request)
+        except HTTPProblem as exc:
+            response = Response.text(exc.message + "\n", status=exc.status)
+        except Exception:  # noqa: BLE001 - never leak internals to the client
+            log.exception(
+                "unhandled request error",
+                extra={
+                    "fields": {
+                        "request_id": request_id,
+                        "method": method,
+                        "path": path,
+                        "client_ip": client_ip,
+                    }
+                },
             )
-            return
-        if path == "/":
-            self._send(200, _home_page(self.app.config), "text/html; charset=utf-8", head=head)
-            return
-        if path == "/favicon.ico":
-            self._send(204, b"", head=head)
-            return
-        self._send(404, b"Not found\n", "text/plain; charset=utf-8", head=head)
+            response = Response.text("Internal server error\n", status=500)
+
+        self._emit(
+            response,
+            request_id=request_id,
+            method=method,
+            path=path,
+            client_ip=client_ip,
+            started=started,
+        )
 
     def do_GET(self) -> None:  # noqa: N802 - stdlib naming
-        self._dispatch()
+        self._handle()
 
-    def do_HEAD(self) -> None:  # noqa: N802 - stdlib naming
-        self._dispatch(head=True)
+    def do_HEAD(self) -> None:  # noqa: N802
+        self._handle()
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._handle()
+
+    def do_PUT(self) -> None:  # noqa: N802
+        self._handle()
+
+    def do_PATCH(self) -> None:  # noqa: N802
+        self._handle()
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        self._handle()
 
 
 class Server(ThreadingHTTPServer):
@@ -192,7 +220,10 @@ def serve(config: Config) -> None:
     config.validate_for_serve()
     server = create_server(config)
     host, port = server.server_address[:2]
-    log.info("RohTunnel %s listening on %s:%s", __version__, host, port)
+    log.info(
+        "RohTunnel listening",
+        extra={"fields": {"host": host, "port": port, "env": config.env, "base_url": config.base_url}},
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,0 +1,22 @@
+<p><a href="/">&larr; {{ t.plan_all_plans }}</a></p>
+<article class="box">
+  <div class="card-head">
+    <div class="card-tags">
+      <span class="tag">{{ protocol_label }}</span>
+      {{{ protocol_badge }}}
+    </div>
+    {{{ location_flags }}}
+  </div>
+  <h1>{{ name }}</h1>
+  <p class="lead">{{ description }}</p>
+  <div class="price">{{ price }}</div>
+  <p class="meta">{{ t.plan_duration }}: {{ duration_days }} {{ t.days }}</p>
+  <p class="meta">{{ t.plan_quota }}: {{ quota_label }}</p>
+  <p class="meta">{{ t.plan_ip_limit }}: {{ ip_limit }} {{ t.devices }}</p>
+  <div class="notice">
+    {{ t.plan_notice }}
+  </div>
+  <div class="actions">
+    <a class="btn secondary" href="/">{{ t.plan_back }}</a>
+  </div>
+</article>

@@ -1,0 +1,37 @@
+<p><a href="/admin/products">&larr; Products</a></p>
+<section class="box">
+  <h1>{{ heading }}</h1>
+  {{{ errors_html }}}
+  <form class="stack" method="post" action="{{ action }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label for="panel_id">Panel</label>
+    <select id="panel_id" name="panel_id">{{{ panel_options }}}</select>
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" value="{{ name }}" required>
+    <label for="slug">Slug</label>
+    <input id="slug" name="slug" type="text" value="{{ slug }}" required>
+    <label for="description">Description</label>
+    <textarea id="description" name="description">{{ description }}</textarea>
+    <label for="protocol">Protocol</label>
+    <select id="protocol" name="protocol">{{{ protocol_options }}}</select>
+    <label for="core">Transport / core (Xray only; leave blank for SSH and NoobzVPN)</label>
+    <select id="core" name="core">{{{ core_options }}}</select>
+    <label for="duration_days">Duration (days)</label>
+    <input id="duration_days" name="duration_days" type="number" min="1" value="{{ duration_days }}" required>
+    <label for="quota_gb">Quota (GB, Xray only)</label>
+    <input id="quota_gb" name="quota_gb" type="number" min="1" value="{{ quota_gb }}">
+    <label for="ip_limit">IP limit</label>
+    <input id="ip_limit" name="ip_limit" type="number" min="1" value="{{ ip_limit }}" required>
+    <label for="price_idr">Price (IDR)</label>
+    <input id="price_idr" name="price_idr" type="number" min="0" step="1" value="{{ price_idr }}" required>
+    <label for="sort_order">Sort order</label>
+    <input id="sort_order" name="sort_order" type="number" value="{{ sort_order }}">
+    <label class="checkline">
+      <input type="checkbox" name="active" value="1" {{{ active_checked }}}> Active (visible on storefront)
+    </label>
+    <div class="actions">
+      <button class="btn" type="submit">{{ submit_label }}</button>
+      <a class="btn secondary" href="/admin/products">Cancel</a>
+    </div>
+  </form>
+</section>
